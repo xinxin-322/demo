@@ -1,0 +1,1268 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>仁爱医院 · 患者端</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Inter', 'Segoe UI', Roboto, sans-serif;
+        }
+
+        body {
+            background: #f4f7fc;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* 顶部导航 (患者版) */
+        .navbar {
+            background: #0b2b44;
+            color: white;
+            padding: 0.8rem 2rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 4px 12px rgba(0,20,30,0.15);
+            flex-wrap: wrap;
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 1.6rem;
+            font-weight: 600;
+            letter-spacing: 0.5px;
+        }
+
+        .logo span {
+            background: #2d6b9c;
+            padding: 4px 12px;
+            border-radius: 30px;
+            font-size: 0.8rem;
+            font-weight: 400;
+        }
+
+        .nav-links {
+            display: flex;
+            gap: 0.8rem;
+            flex-wrap: wrap;
+        }
+
+        .nav-item {
+            color: #d3e4f5;
+            text-decoration: none;
+            font-weight: 500;
+            padding: 0.5rem 1rem;
+            border-radius: 40px;
+            transition: all 0.2s;
+            cursor: pointer;
+            background: transparent;
+            border: none;
+            font-size: 0.95rem;
+        }
+
+        .nav-item:hover {
+            background: #1f4b70;
+            color: white;
+        }
+
+        .nav-item.active {
+            background: #2b6f9c;
+            color: white;
+            font-weight: 600;
+        }
+
+        .logout-btn {
+            background: #4d2f2f;
+            color: #ffd9d9;
+            margin-left: 0.5rem;
+        }
+        .logout-btn:hover {
+            background: #6b3f3f;
+            color: white;
+        }
+
+        /* 主体容器 */
+        .container {
+            max-width: 1400px;
+            margin: 1.8rem auto;
+            padding: 0 2rem;
+            flex: 1;
+            width: 100%;
+        }
+
+        /* 视图 sections */
+        .view-section {
+            display: none;
+            animation: fade 0.2s ease;
+        }
+        .view-section.active-section {
+            display: block;
+        }
+        @keyframes fade { from { opacity:0.3; } to { opacity:1; } }
+
+        /* 公用卡片 */
+        .card {
+            background: white;
+            border-radius: 24px;
+            padding: 1.5rem;
+            box-shadow: 0 6px 18px rgba(0,0,0,0.03);
+            border: 1px solid rgba(0,40,70,0.08);
+            transition: 0.2s;
+        }
+
+        .badge {
+            background: #e6f0fa;
+            color: #0b2b44;
+            padding: 0.25rem 0.8rem;
+            border-radius: 30px;
+            font-size: 0.8rem;
+            font-weight: 500;
+        }
+
+        /* 个人信息卡片 (首页) */
+        .profile-grid {
+            display: grid;
+            grid-template-columns: 2fr 1fr;
+            gap: 1.8rem;
+            margin-bottom: 2rem;
+        }
+        .info-row {
+            display: flex;
+            padding: 0.5rem 0;
+            border-bottom: 1px dashed #e2e8f0;
+        }
+        .info-label {
+            width: 100px;
+            color: #4b6372;
+        }
+        .info-value {
+            font-weight: 600;
+            color: #0b2b44;
+        }
+        .allergy-mask {
+            background: #fff1e0;
+            padding: 0.2rem 1rem;
+            border-radius: 30px;
+            font-size: 0.9rem;
+        }
+
+        .quick-actions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.8rem;
+            margin: 1.2rem 0;
+        }
+        .btn {
+            background: white;
+            border: 1px solid #cbdbe9;
+            padding: 0.6rem 1.4rem;
+            border-radius: 40px;
+            font-weight: 600;
+            color: #0b2b44;
+            cursor: pointer;
+            transition: 0.15s;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.02);
+        }
+        .btn-primary {
+            background: #0b2b44;
+            color: white;
+            border: none;
+            box-shadow: 0 4px 8px rgba(0,60,100,0.2);
+        }
+        .btn-primary:hover { background: #1a4a70; }
+        .btn-outline:hover { background: #e4f0fe; }
+
+        .todo-item {
+            background: #f8fcff;
+            border-radius: 16px;
+            padding: 1rem;
+            margin-bottom: 0.8rem;
+            border-left: 5px solid #2b6f9c;
+        }
+
+        /* 预约挂号界面布局 */
+        .filter-bar {
+            display: flex;
+            gap: 1rem;
+            flex-wrap: wrap;
+            margin-bottom: 2rem;
+            background: white;
+            padding: 1.2rem;
+            border-radius: 50px;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.02);
+        }
+        .filter-select {
+            padding: 0.5rem 1.5rem;
+            border-radius: 30px;
+            border: 1px solid #cde1f0;
+            background: white;
+            font-size: 0.95rem;
+        }
+        .doctor-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+            gap: 1.5rem;
+            margin-bottom: 2rem;
+        }
+        .doctor-card {
+            background: white;
+            border-radius: 20px;
+            padding: 1.5rem;
+            border: 1px solid #e3eef9;
+        }
+        .slot-badge {
+            background: #e1f0fa;
+            padding: 0.2rem 0.8rem;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            margin-right: 0.4rem;
+            display: inline-block;
+            margin-bottom: 0.4rem;
+            cursor: pointer;
+        }
+        .slot-badge.selected {
+            background: #0b2b44;
+            color: white;
+        }
+        .appointment-panel {
+            background: #f0f8ff;
+            border-radius: 30px;
+            padding: 1.5rem;
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .rule-note {
+            font-size: 0.9rem;
+            background: #dbeafe;
+            padding: 0.8rem 1.2rem;
+            border-radius: 40px;
+        }
+
+        /* 病历列表 */
+        .record-filters {
+            display: flex;
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+        }
+        .record-table {
+            width: 100%;
+            border-collapse: collapse;
+            background: white;
+            border-radius: 24px;
+            overflow: hidden;
+            box-shadow: 0 6px 12px rgba(0,0,0,0.02);
+        }
+        .record-table th {
+            background: #e6f0fa;
+            color: #0b2b44;
+            padding: 1rem;
+            text-align: left;
+        }
+        .record-table td {
+            padding: 1rem;
+            border-bottom: 1px solid #e2edf5;
+        }
+        .detail-link {
+            color: #1f5a88;
+            font-weight: 600;
+            cursor: pointer;
+            text-decoration: underline dotted;
+        }
+
+        /* 模态框 (病历详情) */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.5);
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+        }
+        .modal.active {
+            display: flex;
+        }
+        .modal-content {
+            background: white;
+            border-radius: 32px;
+            max-width: 600px;
+            width: 90%;
+            padding: 2rem;
+            max-height: 80vh;
+            overflow-y: auto;
+        }
+
+        /* 费用 & 检查报告布局 */
+        .two-col {
+            display: grid;
+            grid-template-columns: 1.5fr 1fr;
+            gap: 1.8rem;
+        }
+        .expense-item, .report-item {
+            background: white;
+            border-radius: 20px;
+            padding: 1.2rem;
+            margin-bottom: 1rem;
+            border: 1px solid #e0ecf5;
+        }
+        .report-detail-card {
+            background: #f1f9ff;
+            border-radius: 24px;
+            padding: 1.5rem;
+        }
+        .pdf-btn {
+            background: #e63946;
+            color: white;
+            border: none;
+            border-radius: 30px;
+            padding: 0.5rem 1.2rem;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        footer {
+            background: white;
+            padding: 1.2rem;
+            text-align: center;
+            color: #5a7a94;
+            border-top: 1px solid #d0e2f2;
+            margin-top: 2rem;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 2rem;
+            color: #5a7a94;
+        }
+    </style>
+</head>
+<body>
+
+<!-- 患者端导航栏 -->
+<header class="navbar">
+    <div class="logo">
+        🏥 仁爱患者 <span>我的健康</span>
+    </div>
+    <div class="nav-links">
+        <button class="nav-item active" data-view="home">个人中心</button>
+        <button class="nav-item" data-view="appointment">预约挂号</button>
+        <button class="nav-item" data-view="medical">病历管理</button>
+        <button class="nav-item" data-view="medicine">我的药品</button>
+        <button class="nav-item" data-view="expense">费用查询</button>
+        <button class="nav-item" data-view="report">检查报告</button>
+        <button class="nav-item" data-view="notice">消息通知</button>
+        <button class="nav-item logout-btn" id="logoutBtn">退出登录</button>
+    </div>
+</header>
+
+<main class="container">
+    <!-- 个人中心首页 (默认激活) -->
+    <section id="homeView" class="view-section active-section">
+        <div class="profile-grid">
+            <div class="card">
+                <h3 style="margin-bottom:1rem;">🧑 个人信息</h3>
+                <div class="info-row"><span class="info-label">患者ID</span><span class="info-value" id="patientId">加载中...</span></div>
+                <div class="info-row"><span class="info-label">姓名</span><span class="info-value" id="patientName">加载中...</span></div>
+                <div class="info-row"><span class="info-label">年龄/性别</span><span class="info-value" id="patientAgeGender">加载中...</span></div>
+                <div class="info-row"><span class="info-label">联系电话</span><span class="info-value" id="patientPhone">加载中...</span></div>
+                <div class="info-row"><span class="info-label">医保类型</span><span class="info-value" id="insuranceType">加载中...</span></div>
+                <div class="info-row"><span class="info-label">过敏史</span><span class="info-value allergy-mask" id="allergyInfo">加载中...</span></div>
+            </div>
+            <div class="card">
+                <h3 style="margin-bottom:1rem;">⚡ 快捷操作</h3>
+                <div class="quick-actions">
+                    <button class="btn btn-primary" onclick="switchView('appointment')">📅 立即预约挂号</button>
+                    <button class="btn btn-outline" onclick="showTodoAppointments()">👀 待就诊预约</button>
+                    <button class="btn btn-outline" onclick="switchView('expense')">💰 未支付费用</button>
+                    <button class="btn btn-outline" onclick="alert('修改信息演示 (跳转)')">✏️ 修改个人信息</button>
+                </div>
+                <h3 style="margin:1.5rem 0 1rem;">⏰ 待办事项</h3>
+                <div class="todo-item" id="todoAppointments">
+                    <strong>🩺 待就诊预约</strong><br>
+                    加载中...
+                </div>
+                <div class="todo-item" id="todoExpenses">
+                    <strong>💰 待支付费用</strong><br>
+                    加载中...
+                </div>
+                <div class="todo-item" id="todoReports">
+                    <strong>📊 待查看检查报告</strong><br>
+                    加载中...
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- 预约挂号界面 -->
+    <section id="appointmentView" class="view-section">
+        <h2 style="color:#0b2b44; margin-bottom:1.5rem;">📋 预约挂号</h2>
+        <!-- 筛选区 -->
+        <div class="filter-bar">
+            <select class="filter-select" id="deptFilter">
+                <option value="all">全部科室</option>
+                <option value="内科">内科</option>
+                <option value="外科">外科</option>
+                <option value="儿科">儿科</option>
+                <option value="心内科">心内科</option>
+            </select>
+            <select class="filter-select" id="titleFilter">
+                <option value="all">全部职称</option>
+                <option value="医师">医师</option>
+                <option value="主治医师">主治医师</option>
+                <option value="主任医师">主任医师</option>
+            </select>
+            <input type="date" class="filter-select" id="dateFilter" value="2025-03-22">
+        </div>
+
+        <!-- 医生列表区 -->
+        <div class="doctor-grid" id="doctorList">
+            <div class="loading">加载医生列表中...</div>
+        </div>
+
+        <!-- 预约操作区 & 规则提示 -->
+        <div class="appointment-panel">
+            <div>
+                <span style="font-weight:700;">当前选择: </span><span id="selectedSlotDisplay">未选择</span>
+                <div style="margin-top:0.5rem;">
+                    <button class="btn btn-primary" id="confirmAppointmentBtn">确认预约</button>
+                    <button class="btn btn-outline" id="cancelAppointmentDemoBtn">取消已预约 (示例)</button>
+                </div>
+            </div>
+            <div class="rule-note">
+                ⚕️ 医保预约优惠 · 单次最多预约2个号 · 就诊前2小时可取消
+            </div>
+        </div>
+        <!-- 模拟已预约条目用于取消演示 -->
+        <div style="margin-top:1.2rem; background: #fff4e6; padding:1rem; border-radius:30px;" id="existingAppointment">
+            加载现有预约...
+        </div>
+
+        <!-- 在预约操作区后面添加 -->
+        <div style="margin-top: 2rem;">
+            <h3>📋 我的预约记录</h3>
+            <div id="myAppointmentsList">
+                <div class="loading">加载预约记录...</div>
+            </div>
+        </div>
+    </section>
+
+
+    <!-- 个人病历管理界面 -->
+    <section id="medicalView" class="view-section">
+        <h2 style="color:#0b2b44;">📁 病历管理</h2>
+        <!-- 筛选 -->
+        <div class="record-filters">
+            <select class="filter-select" id="timeRange">
+                <option value="1month">近1个月</option>
+                <option value="3month">近3个月</option>
+                <option value="all">全部</option>
+            </select>
+            <select class="filter-select" id="diagType">
+                <option value="all">全部诊断</option>
+                <option value="高血压">高血压</option>
+                <option value="感冒">感冒</option>
+                <option value="糖尿病">糖尿病</option>
+            </select>
+        </div>
+        <!-- 病历列表 -->
+        <table class="record-table">
+            <thead><tr><th>病历ID</th><th>接诊医生</th><th>诊疗时间</th><th>诊断结果</th><th>状态</th><th>操作</th></tr></thead>
+            <tbody id="recordBody">
+            <tr><td colspan="6" class="loading">加载病历中...</td></tr>
+            </tbody>
+        </table>
+    </section>
+
+    <!-- 费用查询/报销界面 -->
+    <section id="expenseView" class="view-section">
+        <h2>💰 费用与报销</h2>
+        <div class="two-col">
+            <div>
+                <h3>费用列表</h3>
+                <div id="expenseList">
+                    <div class="loading">加载费用中...</div>
+                </div>
+            </div>
+            <div>
+                <div class="card" id="reimbursementInfo">
+                    <h3>报销明细</h3>
+                    <p>加载中...</p>
+                </div>
+                <div class="card" id="paymentActions" style="margin-top:1rem; display:none;">
+                    <h3>支付确认</h3>
+                    <div id="selectedPaymentInfo"></div>
+                    <button class="btn btn-primary" id="confirmPaymentBtn" style="margin-top:1rem; width:100%;">确认支付</button>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- 检查报告界面 -->
+    <section id="reportView" class="view-section">
+        <h2>🔬 检查报告</h2>
+        <div class="two-col">
+            <div>
+                <h3>报告列表</h3>
+                <div id="reportList">
+                    <div class="loading">加载报告中...</div>
+                </div>
+            </div>
+            <div id="reportDetailPanel">
+                <div class="report-detail-card">
+                    <h3>📄 报告详情</h3>
+                    <p>点击左侧报告查看详情</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- 消息通知简单界面 (占位) -->
+    <section id="noticeView" class="view-section">
+        <div class="card">
+            <h2>📬 消息通知</h2>
+            <ul style="list-style:none;" id="notificationList">
+                <li class="loading">加载通知中...</li>
+            </ul>
+        </div>
+    </section>
+
+    <!-- 我的药品视图 -->
+    <section id="medicineView" class="view-section">
+        <h2>💊 我的药品/处方记录</h2>
+        <div style="margin-bottom:1rem;">
+            <span class="badge">近30天记录</span>
+        </div>
+
+        <!-- 使用独立的表格，不与病历共享 -->
+        <table class="record-table" id="medicineTable">
+            <thead>
+            <tr>
+                <th>处方ID</th>
+                <th>药品名称</th>
+                <th>数量</th>
+                <th>开药医生</th>
+                <th>开药时间</th>
+            </tr>
+            </thead>
+            <tbody id="medicinePrescriptionList">
+            <tr><td colspan="5" class="loading">加载中...</td></tr>
+            </tbody>
+        </table>
+    </section>
+    <!-- 费用查询/报销界面 -->
+    <section id="expenseView" class="view-section">
+        <h2>💰 费用与报销</h2>
+        <div class="two-col">
+            <div>
+                <h3>费用列表</h3>
+                <div id="expenseList">
+                    <div class="loading">加载费用中...</div>
+                </div>
+            </div>
+            <div>
+                <div class="card" id="reimbursementInfo">
+                    <h3>报销明细</h3>
+                    <p>加载中...</p>
+                </div>
+                <div class="card" id="paymentActions" style="margin-top:1rem; display:none;">
+                    <h3>支付确认</h3>
+                    <div id="selectedPaymentInfo"></div>
+                    <button class="btn btn-primary" id="confirmPaymentBtn" style="margin-top:1rem; width:100%;">确认支付</button>
+                </div>
+            </div>
+        </div>
+    </section>
+</main>
+
+<!-- 病历详情模态框 -->
+<div class="modal" id="recordModal">
+    <div class="modal-content">
+        <h2 style="margin-bottom:1rem;">📋 病历详情</h2>
+        <div id="modalRecordContent">
+            <!-- 动态填充 -->
+        </div>
+        <button class="btn btn-primary" style="margin-top:1.5rem;" onclick="closeModal()">关闭</button>
+    </div>
+</div>
+
+<footer>
+    © 2025 仁爱医院患者服务 · 演示版本 3.0
+</footer>
+
+<script>
+    // ==================== 全局变量 ====================
+    let currentPatientId = "P-10293847"; // 默认患者ID，实际应从登录信息获取
+
+    // ==================== 视图切换 ====================
+    const navItems = document.querySelectorAll('.nav-item[data-view]');
+    const sections = {
+        home: document.getElementById('homeView'),
+        appointment: document.getElementById('appointmentView'),
+        medical: document.getElementById('medicalView'),
+        expense: document.getElementById('expenseView'),
+        report: document.getElementById('reportView'),
+        notice: document.getElementById('noticeView'),
+        medicine: document.getElementById('medicineView')  // 确保这一行存在
+    };
+
+    // 视图切换函数
+    window.switchView = function(viewName) {
+        // 隐藏所有视图
+        Object.values(sections).forEach(s => {
+            if (s) s.classList.remove('active-section');
+        });
+
+        // 移除所有导航项的active类
+        navItems.forEach(item => item.classList.remove('active'));
+
+        // 显示选中的视图
+        if (sections[viewName]) {
+            sections[viewName].classList.add('active-section');
+        }
+
+        // 高亮对应的导航按钮
+        const activeBtn = Array.from(navItems).find(btn => btn.dataset.view === viewName);
+        if (activeBtn) activeBtn.classList.add('active');
+
+        // 根据视图加载对应数据
+        if (viewName === 'home') {
+            loadPatientInfo();
+            loadTodoItems();
+        } else if (viewName === 'appointment') {
+            loadDoctors();
+            loadExistingAppointment();
+        } else if (viewName === 'medical') {
+            loadMedicalRecords();
+        } else if (viewName === 'expense') {
+            loadExpenses();
+        } else if (viewName === 'report') {
+            loadReports();
+        } else if (viewName === 'notice') {
+            loadNotifications();
+        } else if (viewName === 'medicine') {
+            loadPatientPrescriptions();  // 新增
+        }
+    };
+
+    // 为导航按钮绑定点击事件
+    navItems.forEach(btn => {
+        btn.addEventListener('click', (e) => {
+            e.preventDefault();
+            const view = btn.dataset.view;
+            if (view === 'logout') {
+                alert('您已退出登录 (演示)');
+                return;
+            }
+            switchView(view);
+        });
+    });
+
+    // 退出登录按钮
+    document.getElementById('logoutBtn').addEventListener('click', ()=> alert('退出登录 (演示)'));
+
+    // ==================== API 基础路径 ====================
+    const API_BASE = '';  // 空字符串表示相对路径，如果部署在根目录下
+
+    // ==================== 页面加载时初始化 ====================
+    document.addEventListener('DOMContentLoaded', function() {
+        // 加载患者信息
+        loadPatientInfo();
+        loadTodoItems();
+
+        // 为筛选控件添加事件监听
+        const deptFilter = document.getElementById('deptFilter');
+        const titleFilter = document.getElementById('titleFilter');
+
+        if (deptFilter) deptFilter.addEventListener('change', loadDoctors);
+        if (titleFilter) titleFilter.addEventListener('change', loadDoctors);
+
+        // 确认预约按钮
+        const confirmBtn = document.getElementById('confirmAppointmentBtn');
+        if (confirmBtn) {
+            confirmBtn.addEventListener('click', confirmAppointment);
+        }
+
+        const cancelBtn = document.getElementById('cancelAppointmentDemoBtn');
+        if (cancelBtn) {
+            cancelBtn.addEventListener('click', ()=> alert('取消预约功能(演示): 请点击上方具体预约的取消按钮'));
+        }
+    });
+
+    // ==================== 加载患者信息 ====================
+    function loadPatientInfo() {
+        fetch(API_BASE + '/api/patient/info')
+            .then(response => {
+                if (!response.ok) throw new Error('网络响应失败');
+                return response.json();
+            })
+            .then(patient => {
+                document.getElementById('patientId').innerText = patient.patientId || '未知';
+                document.getElementById('patientName').innerText = patient.name || '未知';
+                document.getElementById('patientAgeGender').innerText = (patient.age || '?') + '岁 / ' + (patient.gender || '?');
+                document.getElementById('patientPhone').innerText = patient.phone || '未知';
+                document.getElementById('insuranceType').innerText = patient.insuranceType || '未知';
+                document.getElementById('allergyInfo').innerText = patient.allergyInfo || '无';
+            })
+            .catch(error => {
+                console.error('加载患者信息失败:', error);
+                // 使用模拟数据作为后备
+                document.getElementById('patientId').innerText = 'P-10293847';
+                document.getElementById('patientName').innerText = '张明伟';
+                document.getElementById('patientAgeGender').innerText = '38岁 / 男';
+                document.getElementById('patientPhone').innerText = '139****2210';
+                document.getElementById('insuranceType').innerText = '职工医保';
+                document.getElementById('allergyInfo').innerText = '青霉素过敏';
+            });
+    }
+
+    // ==================== 加载待办事项 ====================
+    function loadTodoItems() {
+        // 模拟待办数据，实际应从后端获取
+        document.getElementById('todoAppointments').innerHTML =
+            '<strong>🩺 待就诊预约</strong><br>李敏医生 · 03-22 09:30 · 心内科';
+        document.getElementById('todoExpenses').innerHTML =
+            '<strong>💰 待支付费用</strong><br>费用单号 F20250320 · ￥126.50 (自付)';
+        document.getElementById('todoReports').innerHTML =
+            '<strong>📊 待查看检查报告</strong><br>血常规 · 2025-03-19 · 已出结果';
+    }
+
+    window.showTodoAppointments = function() {
+        alert('待就诊预约：\n李敏医生 · 03-22 09:30 · 心内科\n赵华医生 · 03-23 14:00 · 消化内科');
+    };
+
+    // ==================== 加载医生列表 ====================
+    function loadDoctors() {
+        const dept = document.getElementById('deptFilter')?.value || 'all';
+        const title = document.getElementById('titleFilter')?.value || 'all';
+
+        fetch(API_BASE + `/api/doctors?dept=${dept}&title=${title}`)
+            .then(response => response.json())
+            .then(doctors => {
+                const container = document.getElementById('doctorList');
+                if (doctors.length === 0) {
+                    container.innerHTML = '<div class="loading">暂无符合条件的医生</div>';
+                    return;
+                }
+
+                container.innerHTML = '';
+                doctors.forEach(doc => {
+                    const card = document.createElement('div');
+                    card.className = 'doctor-card';
+
+                    // 修复：确保 timeSlots 存在并且是数组
+                    let slotsHtml = '';
+                    if (doc.timeSlots && Array.isArray(doc.timeSlots) && doc.timeSlots.length > 0) {
+                        doc.timeSlots.forEach(time => {
+                            slotsHtml += `<span class="slot-badge" data-doctor-id="${doc.doctorId}" data-doctor-name="${doc.name}" data-time="${time}">${time}</span>`;
+                        });
+                    } else {
+                        slotsHtml = '<span>暂无可用时段</span>';
+                    }
+
+                    card.innerHTML = `
+                        <div style="display:flex; justify-content:space-between;">
+                            <h3>${doc.name} (${doc.doctorId})</h3>
+                            <span class="badge">${doc.title}</span>
+                        </div>
+                        <p style="color:#34658b;">专长：${doc.specialty || '未知'} · ${doc.department}</p>
+                        <p>剩余号源：<strong style="color:${doc.remainingSlots > 0 ? '#0b2b44' : 'red'};">${doc.remainingSlots > 0 ? doc.remainingSlots : '无'}</strong></p>
+                        <div>时间段：${slotsHtml}</div>
+                    `;
+
+                    container.appendChild(card);
+                });
+
+                attachSlotClickHandlers();
+            })
+            .catch(error => {
+                console.error('加载医生列表失败:', error);
+                document.getElementById('doctorList').innerHTML = '<div class="loading">加载失败，请刷新重试</div>';
+            });
+    }
+
+    function attachSlotClickHandlers() {
+        document.querySelectorAll('.slot-badge').forEach(el => {
+            el.addEventListener('click', (e) => {
+                document.querySelectorAll('.slot-badge').forEach(b => b.classList.remove('selected'));
+                e.target.classList.add('selected');
+
+                const doctorName = e.target.dataset.doctorName;
+                const time = e.target.dataset.time;
+                document.getElementById('selectedSlotDisplay').innerText = `${doctorName} ${time}`;
+            });
+        });
+    }
+
+    // ==================== 加载现有预约 ====================
+    function loadExistingAppointment() {
+        // 模拟数据
+        document.getElementById('existingAppointment').innerHTML =
+            '📌 您有一个未就诊预约：内科 王珍 主任 03-22 10:00  ' +
+            '<button class="btn btn-outline" style="padding:0.3rem 1rem;" onclick="alert(\'已取消预约(演示)\')">取消</button>' +
+            '<span style="color:gray; margin-left:1rem;">(仅未就诊可取消)</span>';
+    }
+
+    // ==================== 确认预约 ====================
+    function confirmAppointment() {
+        const selectedSlot = document.querySelector('.slot-badge.selected');
+        if (!selectedSlot) {
+            alert('请先选择就诊时间段');
+            return;
+        }
+
+        const doctorId = selectedSlot.dataset.doctorId;
+        const time = selectedSlot.dataset.time;
+
+        fetch(API_BASE + '/api/appointment', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                doctorId: doctorId,
+                timeSlot: time,
+                patientId: currentPatientId
+            })
+        })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    alert('✅ ' + data.message);
+                    loadDoctors(); // 刷新医生列表（更新号源）
+                    loadExistingAppointment(); // 刷新预约列表
+                } else {
+                    alert('❌ 预约失败：' + data.message);
+                }
+            })
+            .catch(error => {
+                console.error('预约请求失败:', error);
+                alert('预约成功（演示模式）'); // 演示模式直接成功
+                loadDoctors();
+            });
+    }
+    // 加载我的预约
+    function loadMyAppointments() {
+        fetch(API_BASE +  '/api/my-appointments?patientId=' + currentPatientId)
+            .then(response => response.json())
+            .then(appointments => {
+                const container = document.getElementById('myAppointmentsList');
+                if (appointments.length === 0) {
+                    container.innerHTML = '<div class="loading">暂无预约记录</div>';
+                    return;
+                }
+
+                let html = '';
+                appointments.forEach(apt => {
+                    html += `
+                    <div class="todo-item" style="position: relative;">
+                        <strong>${apt.doctorName} · ${apt.department}</strong><br>
+                        📅 ${apt.appointmentDate} ${apt.timeSlot}<br>
+                        📌 状态：<span class="badge" style="background: ${apt.status === '已预约' ? '#e6f0fa' : '#ffd9d9'}">${apt.status}</span>
+                        <span style="float: right;">
+                            ${apt.status === '已预约' ?
+                        `<button class="btn btn-outline" style="padding: 0.2rem 1rem;" onclick="cancelAppointment('${apt.appointmentId}')">取消预约</button>` :
+                        ''}
+                        </span>
+                    </div>
+                `;
+                });
+                container.innerHTML = html;
+            })
+            .catch(error => {
+                console.error('加载预约记录失败:', error);
+            });
+    }
+
+    // 取消预约
+    function cancelAppointment(appointmentId) {
+        if (!confirm('确定要取消这个预约吗？')) return;
+
+        fetch(`/api/appointment/${appointmentId}`, {
+            method: 'DELETE'
+        })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    alert('✅ 预约已取消');
+                    loadMyAppointments(); // 刷新列表
+                    loadDoctors(); // 刷新医生列表（号源恢复）
+                } else {
+                    alert('❌ 取消失败：' + data.message);
+                }
+            })
+            .catch(error => {
+                console.error('取消预约失败:', error);
+                alert('取消失败，请重试');
+            });
+    }
+
+    // 在预约挂号视图激活时调用
+    document.querySelector('[data-view="appointment"]').addEventListener('click', function() {
+        setTimeout(() => {
+            loadDoctors();
+            loadExistingAppointment();
+            loadMyAppointments(); // 新增：加载我的预约
+        }, 100);
+    });
+
+    // ==================== 加载病历列表 ====================
+    function loadMedicalRecords() {
+        fetch(API_BASE + '/api/medical-records')
+            .then(response => response.json())
+            .then(records => {
+                const tbody = document.getElementById('recordBody');
+                if (!tbody) return;
+
+                if (records.length === 0) {
+                    tbody.innerHTML = '<tr><td colspan="6" class="loading">暂无病历记录</td></tr>';
+                    return;
+                }
+
+                tbody.innerHTML = '';
+                records.forEach(record => {
+                    const tr = document.createElement('tr');
+                    tr.innerHTML = `
+                        <td>${record.recordId || '未知'}</td>
+                        <td>${record.doctorName || '未知'}</td>
+                        <td>${record.diagnosisDate || '未知'}</td>
+                        <td>${record.diagnosisResult || '未知'}</td>
+                        <td>${record.status || '未知'}</td>
+                        <td><span class="detail-link" onclick='openRecordModal(${JSON.stringify(record).replace(/'/g, "\\'")})'>查看详情</span></td>
+                    `;
+                    tbody.appendChild(tr);
+                });
+            })
+            .catch(error => {
+                console.error('加载病历失败:', error);
+                // 模拟数据
+                const tbody = document.getElementById('recordBody');
+                tbody.innerHTML = `
+                    <tr><td>M-2301</td><td>刘欣</td><td>2025-03-10</td><td>高血压2级</td><td>已完成</td><td><span class="detail-link" onclick='openRecordModal({recordId:"M-2301",doctorName:"刘欣",diagnosisDate:"2025-03-10",diagnosisResult:"高血压2级",prescription:"硝苯地平控释片",status:"已完成"})'>查看详情</span></td></tr>
+                    <tr><td>M-2290</td><td>陈力</td><td>2025-02-15</td><td>急性上呼吸道感染</td><td>已完成</td><td><span class="detail-link" onclick='openRecordModal({recordId:"M-2290",doctorName:"陈力",diagnosisDate:"2025-02-15",diagnosisResult:"急性上呼吸道感染",prescription:"感冒清热颗粒",status:"已完成"})'>查看详情</span></td></tr>
+                    <tr><td>M-2275</td><td>王丽</td><td>2025-01-28</td><td>胃炎</td><td>待复查</td><td><span class="detail-link" onclick='openRecordModal({recordId:"M-2275",doctorName:"王丽",diagnosisDate:"2025-01-28",diagnosisResult:"胃炎",prescription:"奥美拉唑",status:"待复查"})'>查看详情</span></td></tr>
+                `;
+            });
+    }
+    // ==================== 加载患者处方 ====================
+    function loadPatientPrescriptions() {
+        console.log('===== 开始加载处方 =====');
+        console.log('当前患者ID:', currentPatientId);
+
+        const url = '/api/patient/prescriptions?patientId=' + currentPatientId;
+        console.log('请求URL:', url);
+
+        fetch(url)
+            .then(response => {
+                console.log('响应状态:', response.status);
+                if (!response.ok) {
+                    throw new Error('HTTP错误: ' + response.status);
+                }
+                return response.json();
+            })
+            .then(prescriptions => {
+                console.log('获取到处方数量:', prescriptions.length);
+                console.log('处方数据:', prescriptions);
+
+                // 使用新的独立ID
+                const tbody = document.getElementById('medicinePrescriptionList');
+                console.log('找到的表格元素:', tbody);
+
+                if (!tbody) {
+                    console.error('错误：找不到medicinePrescriptionList元素');
+                    // 尝试查找其他可能的元素
+                    const altTbody = document.getElementById('prescriptionList');
+                    if (altTbody) {
+                        console.log('找到备选元素prescriptionList');
+                    }
+                    return;
+                }
+
+                // 清空表格
+                tbody.innerHTML = '';
+
+                // 如果没有数据，显示提示
+                if (!prescriptions || prescriptions.length === 0) {
+                    const tr = document.createElement('tr');
+                    tr.innerHTML = '<td colspan="5" class="loading">暂无处方记录</td>';
+                    tbody.appendChild(tr);
+                    return;
+                }
+
+                // 循环添加每一行数据
+                prescriptions.forEach(p => {
+                    const tr = document.createElement('tr');
+                    tr.innerHTML = `
+                    <td>${p.id || '未知'}</td>
+                    <td>${p.drugName || '未知'}</td>
+                    <td>${p.quantity || 0}</td>
+                    <td>${p.doctorName || p.doctorId || '未知'}</td>
+                    <td>${p.prescribeTime || '未知'}</td>
+                `;
+                    tbody.appendChild(tr);
+                });
+
+                console.log('处方显示完成，共添加', prescriptions.length, '行');
+            })
+            .catch(error => {
+                console.error('加载处方失败:', error);
+                const tbody = document.getElementById('medicinePrescriptionList');
+                if (tbody) {
+                    tbody.innerHTML = '<tr><td colspan="5" class="loading">加载失败: ' + error.message + '</td></tr>';
+                }
+            });
+    }
+    // ==================== 加载费用列表 ====================
+    function loadExpenses() {
+        console.log('===== 开始加载费用 =====');
+        console.log('当前患者ID:', currentPatientId);
+
+        const url = '/api/patient/payments?patientId=' + currentPatientId + '&t=' + new Date().getTime();
+
+        fetch(url)
+            .then(response => response.json())
+            .then(payments => {
+                console.log('费用数据:', payments);
+
+                const container = document.getElementById('expenseList');
+                container.innerHTML = '';
+
+                if (!payments || payments.length === 0) {
+                    container.innerHTML = '<div class="loading">暂无费用记录</div>';
+                    updateReimbursementInfo([]);
+                    return;
+                }
+
+                payments.forEach(p => {
+                    const expenseDiv = document.createElement('div');
+                    expenseDiv.className = 'expense-item';
+                    expenseDiv.onclick = function() { selectPayment(p.paymentNo); };
+                    expenseDiv.style.cursor = 'pointer';
+                    expenseDiv.style.marginBottom = '15px';
+                    expenseDiv.style.padding = '15px';
+                    expenseDiv.style.border = '1px solid #e0e0e0';
+                    expenseDiv.style.borderRadius = '8px';
+
+                    const statusBg = p.status === '已支付' ? '#d4edda' : '#fff3cd';
+
+                    // 构建药品明细HTML
+                    let drugsHtml = '';
+                    if (p.drugItems && p.drugItems.length > 0) {
+                        drugsHtml = '<div style="margin-top:10px; padding-top:10px; border-top:1px dashed #ccc;">';
+                        drugsHtml += '<strong>药品明细：</strong>';
+                        p.drugItems.forEach(item => {
+                            drugsHtml += `
+                            <div style="margin-left:10px; margin-top:5px; font-size:0.9rem;">
+                                • ${item.drugName} ${item.spec} × ${item.quantity}
+                                (¥${item.price.toFixed(2)}/单位) = ¥${item.subtotal.toFixed(2)}
+                            </div>
+                        `;
+                        });
+                        drugsHtml += '</div>';
+                    }
+
+                    expenseDiv.innerHTML = `
+                    <div style="display:flex; justify-content:space-between; align-items:center;">
+                        <strong>${p.paymentNo || '未知'}</strong>
+                        <span class="badge" style="background:${statusBg}">${p.status || '未知'}</span>
+                    </div>
+                    <p style="margin:5px 0; color:#666;">${p.expenseType || '未知'} · ${p.paymentDate || '未知'}</p>
+                    <p style="margin:5px 0; font-weight:bold;">
+                        总金额: ¥${p.totalAmount ? p.totalAmount.toFixed(2) : '0.00'} |
+                        医保报销: ¥${p.insuranceAmount ? p.insuranceAmount.toFixed(2) : '0.00'} |
+                        <span style="color:${p.status === '未支付' ? '#c00' : '#0b2b44'}">
+                            自付: ¥${p.selfAmount ? p.selfAmount.toFixed(2) : '0.00'}
+                        </span>
+                    </p>
+                    ${drugsHtml}
+                `;
+
+                    container.appendChild(expenseDiv);
+                });
+
+                updateReimbursementInfo(payments);
+            })
+            .catch(error => {
+                console.error('加载费用失败:', error);
+                document.getElementById('expenseList').innerHTML = '<div class="loading">加载失败</div>';
+            });
+    }
+
+    // ==================== 选择支付单 ====================
+    let currentSelectedPayment = null;
+
+    function selectPayment(paymentNo) {
+        fetch('/api/patient/payments?patientId=' + currentPatientId)
+            .then(response => response.json())
+            .then(payments => {
+                currentSelectedPayment = payments.find(p => p.paymentNo === paymentNo);
+                if (currentSelectedPayment) {
+                    const paymentActions = document.getElementById('paymentActions');
+                    const selectedPaymentInfo = document.getElementById('selectedPaymentInfo');
+
+                    if (currentSelectedPayment.status === '已支付') {
+                        alert('该费用已支付');
+                        paymentActions.style.display = 'none';
+                        return;
+                    }
+
+                    // 构建药品明细HTML
+                    let drugsHtml = '';
+                    if (currentSelectedPayment.drugItems && currentSelectedPayment.drugItems.length > 0) {
+                        drugsHtml = '<div style="margin-top:10px;"><strong>药品明细：</strong>';
+                        currentSelectedPayment.drugItems.forEach(item => {
+                            drugsHtml += `
+                            <div style="margin-left:10px; margin-top:3px;">
+                                • ${item.drugName} ${item.spec} × ${item.quantity}
+                            </div>
+                        `;
+                        });
+                        drugsHtml += '</div>';
+                    }
+
+                    selectedPaymentInfo.innerHTML = `
+                    <p><strong>支付单号：</strong>${currentSelectedPayment.paymentNo}</p>
+                    <p><strong>费用类型：</strong>${currentSelectedPayment.expenseType}</p>
+                    <p><strong>日期：</strong>${currentSelectedPayment.paymentDate}</p>
+                    ${drugsHtml}
+                    <p style="margin-top:10px;"><strong>总金额：</strong>¥${currentSelectedPayment.totalAmount.toFixed(2)}</p>
+                    <p><strong>医保报销：</strong>¥${currentSelectedPayment.insuranceAmount.toFixed(2)}</p>
+                    <p><strong>自付金额：</strong>¥${currentSelectedPayment.selfAmount.toFixed(2)}</p>
+                `;
+
+                    paymentActions.style.display = 'block';
+                }
+            });
+    }
+
+    // ==================== 确认支付 ====================
+    document.getElementById('confirmPaymentBtn')?.addEventListener('click', function() {
+        if (!currentSelectedPayment) {
+            alert('请先选择要支付的费用');
+            return;
+        }
+
+        if (!confirm('确认支付 ¥' + currentSelectedPayment.selfAmount.toFixed(2) + ' 吗？')) {
+            return;
+        }
+
+        fetch('/api/patient/payments?paymentNo=' + currentSelectedPayment.paymentNo, {
+            method: 'POST'
+        })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    alert('✅ 支付成功');
+                    document.getElementById('paymentActions').style.display = 'none';
+                    loadExpenses(); // 刷新费用列表
+                    currentSelectedPayment = null;
+                } else {
+                    alert('❌ 支付失败：' + data.message);
+                }
+            })
+            .catch(error => {
+                console.error('支付请求失败:', error);
+                alert('支付失败，请重试');
+            });
+    });
+
+    // ==================== 更新报销明细 ====================
+    function updateReimbursementInfo(payments) {
+        console.log('更新报销明细，数据:', payments);
+
+        const unpaidTotal = payments.filter(p => p.status === '未支付')
+            .reduce((sum, p) => sum + (p.selfAmount || 0), 0);
+        const paidTotal = payments.filter(p => p.status === '已支付')
+            .reduce((sum, p) => sum + (p.selfAmount || 0), 0);
+
+        const infoDiv = document.getElementById('reimbursementInfo');
+        if (!infoDiv) {
+            console.error('找不到reimbursementInfo元素');
+            return;
+        }
+
+        infoDiv.innerHTML = `
+        <h3>报销明细</h3>
+        <p>医保类型: 职工医保</p>
+        <p>待支付总额: ¥${unpaidTotal.toFixed(2)}</p>
+        <p>已支付总额: ¥${paidTotal.toFixed(2)}</p>
+        <p style="color:#666; margin-top:10px;">点击上方费用单可选择支付</p>
+    `;
+    }
+    // ==================== 病历详情模态框 ====================
+    window.openRecordModal = function(record) {
+        const modalContent = document.getElementById('modalRecordContent');
+        modalContent.innerHTML = `
+            <p><strong>病历ID：</strong>${record.recordId || '未知'}</p>
+            <p><strong>接诊医生：</strong>${record.doctorName || '未知'}</p>
+            <p><strong>诊疗时间：</strong>${record.diagnosisDate || '未知'}</p>
+            <p><strong>诊断结果：</strong>${record.diagnosisResult || '未知'}</p>
+            <p><strong>处方药品：</strong>${record.prescription || '无'}</p>
+            <p><strong>状态：</strong>${record.status || '未知'}</p>
+        `;
+        document.getElementById('recordModal').classList.add('active');
+    };
+
+    window.closeModal = function() {
+        document.getElementById('recordModal').classList.remove('active');
+    };
+
+    window.onclick = function(e) {
+        const modal = document.getElementById('recordModal');
+        if (e.target === modal) modal.classList.remove('active');
+    };
+
+
+
+    // ==================== 加载检查报告 ====================
+    function loadReports() {
+        // 模拟报告数据
+        const container = document.getElementById('reportList');
+        container.innerHTML = `
+            <div class="report-item" onclick="showReportDetail(1)">
+                <strong>RPT-3421</strong> 血常规 · 李敏 · 2025-03-19 <span class="badge">已出</span>
+                <button class="pdf-btn" style="float:right; padding:0.2rem 1rem;" onclick="event.stopPropagation(); downloadReport(1)">下载</button>
+            </div>
+            <div class="report-item" onclick="showReportDetail(2)">
+                <strong>RPT-3390</strong> 肝功能 · 王芳 · 2025-03-12 <span class="badge">已出</span>
+                <button class="pdf-btn" style="float:right; padding:0.2rem 1rem;" onclick="event.stopPropagation(); downloadReport(2)">下载</button>
+            </div>
+            <div class="report-item" onclick="showReportDetail(3)">
+                <strong>RPT-3372</strong> 胸部CT · 赵岩 · 2025-03-05 <span class="badge">待出</span>
+            </div>
+        `;
+    }
+
+    window.showReportDetail = function(id) {
+        const panel = document.getElementById('reportDetailPanel');
+        if (id === 1) {
+            panel.innerHTML = `<div class="report-detail-card"><h3>📄 血常规报告</h3><p>项目：血常规(五分类) · 耗时30分钟</p><p>结果：白细胞6.2，红细胞4.8，血小板220</p><p>医生建议：正常</p><button class="pdf-btn" onclick="downloadReport(1)">下载PDF</button></div>`;
+        } else if (id === 2) {
+            panel.innerHTML = `<div class="report-detail-card"><h3>📄 肝功能报告</h3><p>ALT 32U/L, AST 28U/L ... 正常</p><button class="pdf-btn" onclick="downloadReport(2)">下载PDF</button></div>`;
+        } else {
+            panel.innerHTML = `<div class="report-detail-card"><h3>📄 CT报告</h3><p>结果待出，请耐心等待。</p></div>`;
+        }
+    };
+
+    window.downloadReport = function(id) {
+        alert('演示模式：报告PDF下载功能');
+    };
+
+    // ==================== 加载通知 ====================
+    function loadNotifications() {
+        const container = document.getElementById('notificationList');
+        container.innerHTML = `
+            <li style="padding:1rem; border-bottom:1px solid #ddd;">📌 您的检查报告已出 (血常规) 2025-03-20</li>
+            <li style="padding:1rem; border-bottom:1px solid #ddd;">📌 预约提醒：03-22 心内科 李敏医生</li>
+            <li style="padding:1rem; border-bottom:1px solid #ddd;">📌 医保政策更新，报销比例调整通知</li>
+        `;
+    }
+</script>
+</body>
+</html>

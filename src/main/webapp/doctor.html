@@ -1,0 +1,437 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>医生工作台 · 仁爱医院</title>
+    <style>
+        * { margin:0; padding:0; box-sizing:border-box; font-family: 'Inter', sans-serif; }
+        body { background:#f0f5fa; display:flex; flex-direction:column; min-height:100vh; }
+        .navbar { background:#1a4a70; color:white; padding:1rem 2rem; display:flex; justify-content:space-between; align-items:center; }
+        .logo { font-size:1.6rem; font-weight:600; }
+        .nav-links { display:flex; gap:1rem; }
+        .nav-item { color:#d3e4f5; padding:0.5rem 1rem; border-radius:40px; cursor:pointer; background:none; border:none; font-size:0.95rem; }
+        .nav-item:hover { background:#2d6b9c; color:white; }
+        .nav-item.active { background:#2b6f9c; color:white; font-weight:600; }
+        .container { max-width:1400px; margin:2rem auto; padding:0 2rem; flex:1; width:100%; }
+        .view-section { display:none; }
+        .view-section.active-section { display:block; }
+        .stats-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:1.5rem; margin-bottom:2rem; }
+        .stat-card { background:white; border-radius:20px; padding:1.5rem; box-shadow:0 6px 16px rgba(0,0,0,0.05); display:flex; justify-content:space-between; }
+        .stat-info h3 { color:#5a6a7e; font-size:0.95rem; }
+        .stat-info .number { font-size:2.2rem; font-weight:700; color:#1a4a70; }
+        .card { background:white; border-radius:24px; padding:1.5rem; margin-bottom:1.5rem; box-shadow:0 8px 20px rgba(0,0,0,0.04); }
+        .btn { background:white; border:1px solid #cbdbe9; padding:0.5rem 1.2rem; border-radius:30px; cursor:pointer; font-size:0.9rem; }
+        .btn-primary { background:#1a4a70; color:white; border:none; }
+        .btn-primary:hover { background:#2d6b9c; }
+        .btn-outline:hover { background:#e4f0fe; }
+        table { width:100%; border-collapse:collapse; background:white; border-radius:16px; overflow:hidden; box-shadow:0 4px 12px rgba(0,0,0,0.02); }
+        th { background:#e6f0fa; padding:1rem; text-align:left; font-weight:600; color:#1a4a70; }
+        td { padding:1rem; border-bottom:1px solid #e2edf5; }
+        .badge { background:#e6f0fa; padding:0.25rem 0.8rem; border-radius:30px; font-size:0.8rem; }
+        .filter-select { padding:0.5rem 1rem; border-radius:30px; border:1px solid #cde1f0; background:white; font-size:0.95rem; }
+        .modal { display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.5); align-items:center; justify-content:center; z-index:1000; }
+        .modal.active { display:flex; }
+        .modal-content { background:white; border-radius:32px; max-width:600px; width:90%; padding:2rem; max-height:80vh; overflow-y:auto; }
+        .loading { text-align:center; padding:2rem; color:#5a7a94; }
+    </style>
+</head>
+<body>
+<header class="navbar">
+    <div class="logo">🏥 仁爱医生 · 工作台</div>
+    <div class="nav-links">
+        <button class="nav-item active" data-view="dashboard">仪表盘</button>
+        <button class="nav-item" data-view="medical">电子病历</button>
+        <button class="nav-item" data-view="prescription">开药</button>
+        <button class="nav-item" data-view="schedule">排班</button>
+        <button class="nav-item" data-view="exam">检查检验</button>
+        <button class="nav-item" id="logoutBtn">退出</button>
+    </div>
+</header>
+
+<main class="container">
+    <!-- 仪表盘视图 -->
+    <section id="dashboardView" class="view-section active-section">
+        <h2>👋 下午好，李敏医生</h2>
+        <div class="stats-grid">
+            <div class="stat-card"><div class="stat-info"><h3>今日接诊</h3><div class="number" id="todayPatients">0</div></div><div>👥</div></div>
+            <div class="stat-card"><div class="stat-info"><h3>待诊患者</h3><div class="number" id="waitingPatients">0</div></div><div>⏳</div></div>
+            <div class="stat-card"><div class="stat-info"><h3>预约总数</h3><div class="number" id="totalAppointments">0</div></div><div>📋</div></div>
+        </div>
+        <div class="card">
+            <h3>📋 今日预约列表</h3>
+            <table>
+                <thead><tr><th>时间</th><th>患者</th><th>状态</th><th>操作</th></tr></thead>
+                <tbody id="todayAppointments"></tbody>
+            </table>
+        </div>
+    </section>
+
+    <!-- 电子病历视图 -->
+    <section id="medicalView" class="view-section">
+        <h2>📁 电子病历</h2>
+        <div style="display:flex; gap:1rem; margin-bottom:1rem; flex-wrap:wrap;">
+            <input type="text" id="searchPatient" placeholder="输入患者ID或姓名" class="filter-select" style="flex:1;">
+            <button class="btn btn-primary" onclick="searchMedicalRecords()">查询</button>
+            <button class="btn btn-outline" onclick="showNewRecordModal()">+ 新建病历</button>
+        </div>
+        <table>
+            <thead><tr><th>病历ID</th><th>患者</th><th>诊断</th><th>日期</th><th>操作</th></tr></thead>
+            <tbody id="medicalRecordsList"></tbody>
+        </table>
+    </section>
+
+    <!-- 开药视图 -->
+    <section id="prescriptionView" class="view-section">
+        <h2>💊 开药</h2>
+        <div style="display:flex; gap:1rem; margin-bottom:1rem; flex-wrap:wrap; align-items:center;">
+            <select id="patientSelect" class="filter-select"></select>
+            <select id="drugSelect" class="filter-select"></select>
+            <input type="number" id="quantity" placeholder="数量" min="1" class="filter-select" style="width:80px;">
+            <button class="btn btn-primary" onclick="addPrescription()">开药</button>
+        </div>
+        <div class="card">
+            <h3>📋 药品库存</h3>
+            <table>
+                <thead><tr><th>药品名</th><th>规格</th><th>库存</th><th>预警线</th></tr></thead>
+                <tbody id="drugStockList"></tbody>
+            </table>
+        </div>
+        <div class="card">
+            <h3>📋 今日已开处方</h3>
+            <table>
+                <thead><tr><th>患者</th><th>药品</th><th>数量</th><th>时间</th></tr></thead>
+                <tbody id="todayPrescriptions"></tbody>
+            </table>
+        </div>
+    </section>
+
+    <!-- 排班视图 -->
+    <section id="scheduleView" class="view-section">
+        <h2>⏰ 医生排班</h2>
+        <div style="display:flex; gap:1rem; margin-bottom:1rem;">
+            <input type="date" id="scheduleDate" class="filter-select" value="2025-03-22">
+            <button class="btn btn-primary" onclick="loadSchedules()">查询</button>
+        </div>
+        <table>
+            <thead><tr><th>医生</th><th>科室</th><th>时段</th><th>时间</th></tr></thead>
+            <tbody id="scheduleList"></tbody>
+        </table>
+    </section>
+
+    <!-- 检查检验视图 -->
+    <section id="examView" class="view-section">
+        <h2>🔬 检查检验</h2>
+        <div style="display:flex; gap:1rem; margin-bottom:1rem; flex-wrap:wrap;">
+            <select id="examPatient" class="filter-select"></select>
+            <select id="examItem" class="filter-select">
+                <option>血常规</option>
+                <option>肝功能</option>
+                <option>CT</option>
+            </select>
+            <input type="date" id="examDate" class="filter-select" value="2025-03-22">
+            <button class="btn btn-primary" onclick="orderExam()">开检查</button>
+        </div>
+        <table>
+            <thead><tr><th>检查单号</th><th>患者</th><th>项目</th><th>时间</th><th>状态</th><th>结果</th></tr></thead>
+            <tbody id="examList"></tbody>
+        </table>
+    </section>
+</main>
+
+<!-- 病历详情/编辑模态框 -->
+<div class="modal" id="recordModal">
+    <div class="modal-content">
+        <h2 style="margin-bottom:1rem;">📋 病历详情</h2>
+        <div id="modalRecordContent"></div>
+        <div style="margin-top:1.5rem; display:flex; gap:1rem; justify-content:flex-end;">
+            <button class="btn btn-outline" onclick="closeModal()">关闭</button>
+            <button class="btn btn-primary" id="editRecordBtn" style="display:none;" onclick="enableEdit()">编辑</button>
+            <button class="btn btn-primary" id="saveRecordBtn" style="display:none;" onclick="saveRecord()">保存</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    // 视图切换
+    const navItems = document.querySelectorAll('.nav-item[data-view]');
+    const sections = {
+        dashboard: document.getElementById('dashboardView'),
+        medical: document.getElementById('medicalView'),
+        prescription: document.getElementById('prescriptionView'),
+        schedule: document.getElementById('scheduleView'),
+        exam: document.getElementById('examView')
+    };
+
+    function switchView(view) {
+        Object.values(sections).forEach(s => s.classList.remove('active-section'));
+        navItems.forEach(i => i.classList.remove('active'));
+        if (sections[view]) sections[view].classList.add('active-section');
+        const activeBtn = Array.from(navItems).find(btn => btn.dataset.view === view);
+        if (activeBtn) activeBtn.classList.add('active');
+
+        // 加载对应数据
+        if (view === 'dashboard') loadDashboard();
+        else if (view === 'medical') loadMedicalRecords();
+        else if (view === 'prescription') { loadPatients(); loadDrugs(); loadTodayPrescriptions(); }
+        else if (view === 'schedule') loadSchedules();
+        else if (view === 'exam') { loadPatientsExam(); loadExams(); }
+    }
+
+    navItems.forEach(btn => {
+        btn.addEventListener('click', (e) => {
+            e.preventDefault();
+            switchView(btn.dataset.view);
+        });
+    });
+
+    document.getElementById('logoutBtn').addEventListener('click', () => alert('退出登录 (演示)'));
+
+    const API = '';
+
+    // 仪表盘
+    function loadDashboard() {
+        fetch(API + '/api/doctor/dashboard')
+            .then(res => res.json())
+            .then(data => {
+                document.getElementById('todayPatients').innerText = data.todayPatients;
+                document.getElementById('waitingPatients').innerText = data.waitingPatients;
+                document.getElementById('totalAppointments').innerText = data.totalAppointments;
+                const tbody = document.getElementById('todayAppointments');
+                tbody.innerHTML = data.todayAppointments.map(apt =>
+                    `<tr><td>${apt.time}</td><td>${apt.patientName}</td><td><span class="badge">${apt.status}</span></td><td><button class="btn btn-outline" onclick="startConsult('${apt.id}')">接诊</button></td></tr>`
+                ).join('');
+            });
+    }
+
+    // 病历管理
+    function loadMedicalRecords(query) {
+        let url = API + '/api/doctor/medical-records';
+        if (query) url += '?patient=' + encodeURIComponent(query);
+        fetch(url)
+            .then(res => res.json())
+            .then(records => {
+                const tbody = document.getElementById('medicalRecordsList');
+                tbody.innerHTML = records.map(r =>
+                    `<tr><td>${r.recordId}</td><td>${r.patientName}</td><td>${r.diagnosis}</td><td>${r.date}</td><td>
+                            <button class="btn btn-outline" onclick="viewRecord('${r.recordId}')">查看</button>
+                            <button class="btn btn-outline" onclick="editRecord('${r.recordId}')">编辑</button>
+                        </td></tr>`
+                ).join('');
+            });
+    }
+
+    function searchMedicalRecords() {
+        const query = document.getElementById('searchPatient').value;
+        loadMedicalRecords(query);
+    }
+
+    let currentRecordId = null;
+    let currentRecord = null;
+
+    function viewRecord(id) {
+        fetch(API + '/api/doctor/medical-record/' + id)
+            .then(res => res.json())
+            .then(record => {
+                currentRecord = record;
+                currentRecordId = id;
+                const content = document.getElementById('modalRecordContent');
+                content.innerHTML = `
+                        <p><strong>病历ID：</strong>${record.recordId}</p>
+                        <p><strong>患者：</strong>${record.patientName}</p>
+                        <p><strong>医生：</strong>${record.doctorName}</p>
+                        <p><strong>日期：</strong>${record.diagnosisDate}</p>
+                        <p><strong>诊断：</strong>${record.diagnosisResult}</p>
+                        <p><strong>处方：</strong>${record.prescription}</p>
+                        <p><strong>状态：</strong>${record.status}</p>
+                    `;
+                document.getElementById('editRecordBtn').style.display = 'inline-block';
+                document.getElementById('saveRecordBtn').style.display = 'none';
+                document.getElementById('recordModal').classList.add('active');
+            });
+    }
+
+    function editRecord(id) {
+        fetch(API + '/api/doctor/medical-record/' + id)
+            .then(res => res.json())
+            .then(record => {
+                currentRecord = record;
+                currentRecordId = id;
+                const content = document.getElementById('modalRecordContent');
+                content.innerHTML = `
+                        <p><strong>病历ID：</strong>${record.recordId}</p>
+                        <p><strong>患者：</strong>${record.patientName}</p>
+                        <p><strong>医生：</strong><input type="text" id="editDoctor" value="${record.doctorName}" class="filter-select"></p>
+                        <p><strong>日期：</strong><input type="date" id="editDate" value="${record.diagnosisDate}" class="filter-select"></p>
+                        <p><strong>诊断：</strong><textarea id="editDiagnosis" rows="2" class="filter-select" style="width:100%;">${record.diagnosisResult}</textarea></p>
+                        <p><strong>处方：</strong><textarea id="editPrescription" rows="2" class="filter-select" style="width:100%;">${record.prescription}</textarea></p>
+                        <p><strong>状态：</strong>
+                            <select id="editStatus" class="filter-select">
+                                <option>已完成</option>
+                                <option>待复查</option>
+                            </select>
+                        </p>
+                    `;
+                document.getElementById('editStatus').value = record.status;
+                document.getElementById('editRecordBtn').style.display = 'none';
+                document.getElementById('saveRecordBtn').style.display = 'inline-block';
+            });
+    }
+
+    function saveRecord() {
+        const updated = {
+            recordId: currentRecordId,
+            patientId: currentRecord.patientId,
+            doctorName: document.getElementById('editDoctor').value,
+            diagnosisDate: document.getElementById('editDate').value,
+            diagnosisResult: document.getElementById('editDiagnosis').value,
+            prescription: document.getElementById('editPrescription').value,
+            status: document.getElementById('editStatus').value
+        };
+        fetch(API + '/api/doctor/medical-record', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(updated)
+        })
+            .then(res => res.json())
+            .then(data => {
+                if (data.success) {
+                    alert('保存成功');
+                    closeModal();
+                    loadMedicalRecords();
+                } else {
+                    alert('保存失败');
+                }
+            });
+    }
+
+    function showNewRecordModal() {
+        currentRecordId = null;
+        currentRecord = null;
+        const content = document.getElementById('modalRecordContent');
+        content.innerHTML = `
+                <p><strong>患者：</strong>
+                    <select id="newPatient" class="filter-select">
+                        ${Array.from(document.getElementById('patientSelect').options).map(opt => `<option value="${opt.value}">${opt.text}</option>`).join('')}
+                    </select>
+                </p>
+                <p><strong>医生：</strong><input type="text" id="newDoctor" value="李敏" class="filter-select"></p>
+                <p><strong>日期：</strong><input type="date" id="newDate" value="2025-03-22" class="filter-select"></p>
+                <p><strong>诊断：</strong><textarea id="newDiagnosis" rows="2" class="filter-select" style="width:100%;"></textarea></p>
+                <p><strong>处方：</strong><textarea id="newPrescription" rows="2" class="filter-select" style="width:100%;"></textarea></p>
+                <p><strong>状态：</strong>
+                    <select id="newStatus" class="filter-select">
+                        <option>已完成</option>
+                        <option>待复查</option>
+                    </select>
+                </p>
+            `;
+        document.getElementById('editRecordBtn').style.display = 'none';
+        document.getElementById('saveRecordBtn').style.display = 'inline-block';
+        document.getElementById('recordModal').classList.add('active');
+    }
+
+    function closeModal() {
+        document.getElementById('recordModal').classList.remove('active');
+    }
+
+    // 开药
+    function loadPatients() {
+        fetch(API + '/api/patients')
+            .then(res => res.json())
+            .then(patients => {
+                let opts = patients.map(p => `<option value="${p.patientId}">${p.name}</option>`).join('');
+                document.getElementById('patientSelect').innerHTML = opts;
+                document.getElementById('examPatient').innerHTML = opts;
+            });
+    }
+
+    function loadDrugs() {
+        fetch(API + '/api/drugs')
+            .then(res => res.json())
+            .then(drugs => {
+                const tbody = document.getElementById('drugStockList');
+                tbody.innerHTML = drugs.map(d =>
+                    `<tr><td>${d.name}</td><td>${d.spec}</td><td style="color:${d.stock < d.warning ? 'red' : 'black'}">${d.stock}</td><td>${d.warning}</td></tr>`
+                ).join('');
+                const select = document.getElementById('drugSelect');
+                select.innerHTML = drugs.map(d => `<option value="${d.drugId}">${d.name}</option>`).join('');
+            });
+    }
+
+    function addPrescription() {
+        const patientId = document.getElementById('patientSelect').value;
+        const drugId = document.getElementById('drugSelect').value;
+        const quantity = document.getElementById('quantity').value;
+        if (!quantity || quantity <= 0) { alert('请输入有效数量'); return; }
+        fetch(API + '/api/doctor/prescription', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ patientId, drugId, quantity })
+        })
+            .then(res => res.json())
+            .then(data => {
+                if (data.success) { alert('开药成功'); loadDrugs(); loadTodayPrescriptions(); }
+                else alert('失败：' + data.message);
+            });
+    }
+
+    function loadTodayPrescriptions() {
+        fetch(API + '/api/doctor/today-prescriptions')
+            .then(res => res.json())
+            .then(list => {
+                const tbody = document.getElementById('todayPrescriptions');
+                tbody.innerHTML = list.map(p =>
+                    `<tr><td>${p.patientName}</td><td>${p.drugName}</td><td>${p.quantity}</td><td>${p.prescribeTime}</td></tr>`
+                ).join('');
+            });
+    }
+
+    // 排班
+    function loadSchedules() {
+        const date = document.getElementById('scheduleDate').value;
+        fetch(API + '/api/schedules?date=' + date)
+            .then(res => res.json())
+            .then(list => {
+                const tbody = document.getElementById('scheduleList');
+                tbody.innerHTML = list.map(s =>
+                    `<tr><td>${s.doctorName}</td><td>${s.dept}</td><td>${s.shift}</td><td>${s.timeRange}</td></tr>`
+                ).join('');
+            });
+    }
+
+    // 检查检验
+    function loadPatientsExam() { loadPatients(); }
+    function loadExams() {
+        fetch(API + '/api/exams')
+            .then(res => res.json())
+            .then(list => {
+                const tbody = document.getElementById('examList');
+                tbody.innerHTML = list.map(e =>
+                    `<tr><td>${e.examId}</td><td>${e.patientName}</td><td>${e.item}</td><td>${e.examDate}</td><td>${e.status}</td><td>${e.result || '-'}</td></tr>`
+                ).join('');
+            });
+    }
+    function orderExam() {
+        const patientId = document.getElementById('examPatient').value;
+        const item = document.getElementById('examItem').value;
+        const date = document.getElementById('examDate').value;
+        fetch(API + '/api/exams', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ patientId, item, date })
+        })
+            .then(res => res.json())
+            .then(data => {
+                if (data.success) { alert('开单成功'); loadExams(); }
+                else alert('开单失败');
+            });
+    }
+
+    // 初始化
+    window.onload = () => {
+        switchView('dashboard');
+    };
+</script>
+</body>
+</html>

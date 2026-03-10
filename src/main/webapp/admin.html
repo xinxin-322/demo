@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>仁爱医院 · 管理后台</title>
+  <style>
+    * { margin:0; padding:0; box-sizing:border-box; font-family:'Inter',sans-serif; }
+    body { background:#f0f5fa; }
+    .navbar { background:#0b2b44; color:white; padding:1rem 2rem; display:flex; justify-content:space-between; align-items:center; }
+    .logo { font-size:1.8rem; font-weight:600; }
+    .nav-links { display:flex; gap:1.5rem; }
+    .nav-item { color:#d3e4f5; padding:0.5rem 1rem; border-radius:40px; cursor:pointer; background:none; border:none; font-size:1rem; }
+    .nav-item:hover { background:#1f4b70; color:white; }
+    .nav-item.active { background:#2b6f9c; color:white; font-weight:600; }
+    .container { max-width:1400px; margin:2rem auto; padding:0 2rem; }
+    .view-section { display:none; }
+    .view-section.active-section { display:block; }
+    .card { background:white; border-radius:24px; padding:1.5rem; margin-bottom:1.5rem; box-shadow:0 6px 18px rgba(0,0,0,0.03); }
+    .btn { background:white; border:1px solid #cbdbe9; padding:0.5rem 1.2rem; border-radius:30px; cursor:pointer; }
+    .btn-primary { background:#0b2b44; color:white; border:none; }
+    .btn-primary:hover { background:#1a4a70; }
+    table { width:100%; border-collapse:collapse; background:white; border-radius:16px; overflow:hidden; }
+    th { background:#e6f0fa; padding:1rem; text-align:left; }
+    td { padding:1rem; border-bottom:1px solid #e2edf5; }
+    .filter-select { padding:0.5rem 1rem; border-radius:30px; border:1px solid #cde1f0; }
+    .modal { display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.5); align-items:center; justify-content:center; }
+    .modal.active { display:flex; }
+    .modal-content { background:white; border-radius:32px; max-width:500px; width:90%; padding:2rem; }
+  </style>
+</head>
+<body>
+<header class="navbar">
+  <div class="logo">🏥 仁爱医院 · 管理后台</div>
+  <div class="nav-links">
+    <button class="nav-item active" data-view="drug">药品管理</button>
+    <button class="nav-item" data-view="finance">财务管理</button>
+    <button class="nav-item" data-view="schedule">全院排班</button>
+    <button class="nav-item" data-view="patient">患者查询</button>
+    <button class="nav-item" id="logoutBtn">退出</button>
+  </div>
+</header>
+
+<main class="container">
+  <!-- 药品管理视图 -->
+  <section id="drugView" class="view-section active-section">
+    <h2>💊 药品库存管理</h2>
+    <div style="margin-bottom:1rem;">
+      <button class="btn btn-primary" onclick="showAddDrugModal()">+ 新增药品</button>
+    </div>
+    <table>
+      <thead>
+      <tr><th>药品ID</th><th>名称</th><th>规格</th><th>库存</th><th>预警线</th><th>供应商</th><th>操作</th></tr>
+      </thead>
+      <tbody id="drugTable"></tbody>
+    </table>
+  </section>
+
+  <!-- 财务管理视图 -->
+  <section id="financeView" class="view-section">
+    <h2>💰 财务管理</h2>
+    <div style="display:flex; gap:1rem; margin-bottom:1rem;">
+      <input type="text" id="searchPatientFinance" placeholder="患者ID或姓名" class="filter-select">
+      <button class="btn btn-primary" onclick="searchPayments()">查询</button>
+      <button class="btn" onclick="loadAllPayments()">显示全部</button>
+    </div>
+    <table>
+      <thead>
+      <tr>
+        <th>费用单号</th>
+        <th>患者</th>
+        <th>费用类型</th>
+        <th>总金额</th>
+        <th>医保报销</th>
+        <th>自付</th>
+        <th>状态</th>
+        <th>日期</th>
+        <!-- 在这里添加操作列表头 -->
+        <th>操作</th>
+      </tr>
+      </thead>
+      <tbody id="paymentTable"></tbody>
+    </table>
+  </section>
+
+  <!-- 全院排班视图 -->
+  <section id="scheduleView" class="view-section">
+    <h2>📅 全院排班</h2>
+    <div style="display:flex; gap:1rem; margin-bottom:1rem;">
+      <input type="date" id="scheduleDate" class="filter-select" value="2025-03-22">
+      <button class="btn btn-primary" onclick="loadAllSchedules()">查询</button>
+    </div>
+    <table>
+      <thead>
+      <tr><th>医生</th><th>科室</th><th>时段</th><th>工作时间</th></tr>
+      </thead>
+      <tbody id="allScheduleList"></tbody>
+    </table>
+  </section>
+
+  <!-- 患者查询视图 -->
+  <section id="patientView" class="view-section">
+    <h2>👤 患者信息查询</h2>
+    <div style="display:flex; gap:1rem; margin-bottom:1rem;">
+      <input type="text" id="searchPatientAdmin" placeholder="患者ID或姓名" class="filter-select">
+      <button class="btn btn-primary" onclick="searchPatients()">查询</button>
+    </div>
+    <div id="patientDetail" class="card"></div>
+  </section>
+</main>
+
+<!-- 新增/编辑药品模态框 -->
+<!-- 新增/编辑药品模态框 -->
+<div class="modal" id="drugModal">
+  <div class="modal-content">
+    <h3 id="drugModalTitle">新增药品</h3>
+    <input type="hidden" id="drugId">
+    <div style="margin:1rem 0;">
+      <p>药品名称: <input type="text" id="drugName" class="filter-select" style="width:100%;"></p>
+      <p>规格: <input type="text" id="drugSpec" class="filter-select" style="width:100%;"></p>
+      <p>价格: <input type="number" id="drugPrice" step="0.01" min="0" class="filter-select" style="width:100%;"></p>
+      <p>库存: <input type="number" id="drugStock" class="filter-select" style="width:100%;"></p>
+      <p>预警线: <input type="number" id="drugWarning" class="filter-select" style="width:100%;"></p>
+      <p>供应商: <input type="text" id="drugSupplier" class="filter-select" style="width:100%;"></p>
+    </div>
+    <div style="display:flex; gap:1rem; justify-content:flex-end;">
+      <button class="btn" onclick="closeDrugModal()">取消</button>
+      <button class="btn btn-primary" onclick="saveDrug()">保存</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  // 视图切换
+  const navItems = document.querySelectorAll('.nav-item[data-view]');
+  const sections = {
+    drug: document.getElementById('drugView'),
+    finance: document.getElementById('financeView'),
+    schedule: document.getElementById('scheduleView'),
+    patient: document.getElementById('patientView')
+  };
+  function switchView(view) {
+    Object.values(sections).forEach(s => s.classList.remove('active-section'));
+    navItems.forEach(i => i.classList.remove('active'));
+    sections[view].classList.add('active-section');
+    document.querySelector(`.nav-item[data-view="${view}"]`).classList.add('active');
+    if (view === 'drug') loadDrugs();
+    else if (view === 'finance') loadAllPayments();
+    else if (view === 'schedule') loadAllSchedules();
+  }
+  navItems.forEach(btn => btn.addEventListener('click', (e) => { e.preventDefault(); switchView(btn.dataset.view); }));
+  document.getElementById('logoutBtn').addEventListener('click', () => { window.location.href = 'index.html'; });
+
+  const API = '';
+
+  // ========== 药品管理 ==========
+  function loadDrugs() {
+    fetch(API + '/api/drugs')
+            .then(res => res.json())
+            .then(drugs => {
+              let html = '';
+              drugs.forEach(d => {
+                html += `<tr>
+                            <td>${d.drugId}</td>
+                            <td>${d.name}</td>
+                            <td>${d.spec}</td>
+                            <td style="color:${d.stock < d.warning ? 'red' : 'black'}">${d.stock}</td>
+                            <td>${d.warning}</td>
+                            <td>${d.supplier}</td>
+                            <td>
+                                <button class="btn" onclick="editDrug('${d.drugId}')">编辑</button>
+                                <button class="btn" onclick="adjustStock('${d.drugId}')">调整库存</button>
+                            </td>
+                        </tr>`;
+              });
+              document.getElementById('drugTable').innerHTML = html;
+            });
+  }
+
+  function showAddDrugModal() {
+    document.getElementById('drugModalTitle').innerText = '新增药品';
+    document.getElementById('drugId').value = '';
+    document.getElementById('drugName').value = '';
+    document.getElementById('drugSpec').value = '';
+    document.getElementById('drugStock').value = '';
+    document.getElementById('drugWarning').value = '';
+    document.getElementById('drugSupplier').value = '';
+    document.getElementById('drugModal').classList.add('active');
+  }
+
+  function editDrug(drugId) {
+    fetch(API + '/api/drugs')
+            .then(res => res.json())
+            .then(drugs => {
+              const drug = drugs.find(d => d.drugId === drugId);
+              if (drug) {
+                document.getElementById('drugModalTitle').innerText = '编辑药品';
+                document.getElementById('drugId').value = drug.drugId;
+                document.getElementById('drugName').value = drug.name;
+                document.getElementById('drugSpec').value = drug.spec;
+                document.getElementById('drugPrice').value = drug.price;  // 添加价格
+                document.getElementById('drugStock').value = drug.stock;
+                document.getElementById('drugWarning').value = drug.warning;
+                document.getElementById('drugSupplier').value = drug.supplier;
+                document.getElementById('drugModal').classList.add('active');
+              }
+            });
+  }
+
+  function adjustStock(drugId) {
+    const newStock = prompt('请输入新的库存数量：');
+    if (newStock !== null && !isNaN(newStock) && newStock >= 0) {
+      fetch(API + '/api/admin/drugs/' + drugId, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ stock: parseInt(newStock) })
+      })
+              .then(res => res.json())
+              .then(data => {
+                if (data.success) { alert('更新成功'); loadDrugs(); }
+                else alert('更新失败');
+              });
+    }
+  }
+
+  function saveDrug() {
+    const drugData = {
+      drugId: document.getElementById('drugId').value,
+      name: document.getElementById('drugName').value,
+      spec: document.getElementById('drugSpec').value,
+      price: parseFloat(document.getElementById('drugPrice').value) || 0,  // 添加价格
+      stock: parseInt(document.getElementById('drugStock').value),
+      warning: parseInt(document.getElementById('drugWarning').value),
+      supplier: document.getElementById('drugSupplier').value
+    };
+
+    const method = drugData.drugId ? 'PUT' : 'POST';
+    const url = drugData.drugId ?
+            API + '/api/admin/drugs/' + drugData.drugId :
+            API + '/api/admin/drugs';
+
+    // 如果是编辑模式，删除drugId字段避免重复
+    if (drugData.drugId) {
+      delete drugData.drugId;
+    }
+
+    fetch(url, {
+      method: method,
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(drugData)
+    })
+            .then(res => res.json())
+            .then(data => {
+              if (data.success) {
+                alert('保存成功');
+                closeDrugModal();
+                loadDrugs();
+              } else {
+                alert('保存失败：' + data.message);
+              }
+            });
+  }
+
+  function closeDrugModal() {
+    document.getElementById('drugModal').classList.remove('active');
+  }
+
+  // ========== 财务管理 ==========
+  function loadAllPayments() {
+    fetch(API + '/api/admin/payments')
+            .then(res => res.json())
+            .then(payments => {
+              renderPayments(payments);
+            });
+  }
+
+  function searchPayments() {
+    const query = document.getElementById('searchPatientFinance').value;
+    fetch(API + '/api/admin/payments?patient=' + encodeURIComponent(query))
+            .then(res => res.json())
+            .then(payments => renderPayments(payments));
+  }
+
+  function renderPayments(payments) {
+    let html = '';
+    payments.forEach(p => {
+      // 构建药品明细HTML
+      let drugsHtml = '';
+      if (p.drugItems && p.drugItems.length > 0) {
+        drugsHtml = '<div style="font-size:0.85rem; color:#666; margin-top:5px;">';
+        p.drugItems.forEach(item => {
+          drugsHtml += `• ${item.drugName} ×${item.quantity}<br>`;
+        });
+        drugsHtml += '</div>';
+      }
+
+      html += `<tr>
+            <td>${p.paymentNo}</td>
+            <td>${p.patientName || p.patientId}</td>
+            <td>
+                ${p.expenseType}
+                ${drugsHtml}
+            </td>
+            <td>¥${p.totalAmount ? p.totalAmount.toFixed(2) : '0.00'}</td>
+            <td>¥${p.insuranceAmount ? p.insuranceAmount.toFixed(2) : '0.00'}</td>
+            <td>¥${p.selfAmount ? p.selfAmount.toFixed(2) : '0.00'}</td>
+            <td><span class="badge" style="background:${p.status==='已支付'?'#d4edda':'#fff3cd'}">${p.status}</span></td>
+            <td>${p.paymentDate || ''}</td>
+            <td>
+                ${p.status === '未支付' ?
+              `<button class="btn btn-primary" onclick="confirmPayment('${p.paymentNo}')">确认收款</button>` :
+              '<span class="badge">已支付</span>'}
+            </td>
+        </tr>`;
+    });
+    document.getElementById('paymentTable').innerHTML = html || '<tr><td colspan="9" class="loading">暂无记录</td></tr>';
+  }
+
+  // ========== 全院排班 ==========
+  function loadAllSchedules() {
+    const date = document.getElementById('scheduleDate').value;
+    fetch(API + '/api/admin/schedules?date=' + date)
+            .then(res => res.json())
+            .then(list => {
+              let html = '';
+              list.forEach(s => {
+                html += `<tr><td>${s.doctorName}</td><td>${s.dept}</td><td>${s.shift}</td><td>${s.timeRange}</td></tr>`;
+              });
+              document.getElementById('allScheduleList').innerHTML = html || '<tr><td colspan="4" class="loading">暂无排班</td></tr>';
+            });
+  }
+
+  // ========== 患者查询 ==========
+  function searchPatients() {
+    const query = document.getElementById('searchPatientAdmin').value;
+    fetch(API + '/api/patients?query=' + encodeURIComponent(query))
+            .then(res => res.json())
+            .then(patients => {
+              if (patients.length === 0) {
+                document.getElementById('patientDetail').innerHTML = '<p>未找到患者</p>';
+                return;
+              }
+              let html = '<h3>查询结果</h3>';
+              patients.forEach(p => {
+                html += `<div style="border-bottom:1px solid #eee; padding:0.8rem 0;">
+                            <p><strong>患者ID：</strong>${p.patientId}</p>
+                            <p><strong>姓名：</strong>${p.name}</p>
+                            <p><strong>年龄/性别：</strong>${p.age}岁 / ${p.gender}</p>
+                            <p><strong>电话：</strong>${p.phone}</p>
+                            <p><strong>医保类型：</strong>${p.insuranceType}</p>
+                            <p><strong>过敏史：</strong>${p.allergyInfo}</p>
+                        </div>`;
+              });
+              document.getElementById('patientDetail').innerHTML = html;
+            });
+  }
+  function confirmPayment(paymentNo) {
+    // 先获取支付单详情，显示给管理员确认
+    fetch(API + '/api/admin/payments/' + paymentNo)
+            .then(res => res.json())
+            .then(payment => {
+              let drugInfo = '';
+              if (payment.drugItems && payment.drugItems.length > 0) {
+                drugInfo = '\n药品明细：';
+                payment.drugItems.forEach(item => {
+                  drugInfo += `\n  - ${item.drugName} ×${item.quantity}`;
+                });
+              }
+
+              if (confirm(`确认患者 ${payment.patientName} 已完成以下支付吗？${drugInfo}\n\n总金额：¥${payment.totalAmount}\n自付金额：¥${payment.selfAmount}`)) {
+                fetch(API + '/api/admin/payments/' + paymentNo, {
+                  method: 'PUT'
+                })
+                        .then(response => response.json())
+                        .then(data => {
+                          if (data.success) {
+                            alert('✅ 支付确认成功');
+                            loadAllPayments();
+                          } else {
+                            alert('❌ 确认失败：' + data.message);
+                          }
+                        });
+              }
+            });
+  }
+
+  // 初始化
+  window.onload = () => switchView('drug');
+</script>
+</body>
+</html>
